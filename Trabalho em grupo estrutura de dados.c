@@ -1,198 +1,186 @@
-#include <stdio.h> // Biblioteca para entrada e saida de dados
-#include <stdlib.h> // Biblioteca para alocação de Memoria e tals
-#include <string.h> // Biblioteca para Manipular as strings
-#include <locale.h> // Biblioteca para interpretar UTF-8
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
 
+// Estrutura da lista simplesmente encadeada
+typedef struct nodo {
+    int valor;
+    struct nodo *prox;
+} Nodo;
 
-// -----------------------------------------------------
-// Funcao: limpar_buffer
-// Remove caracteres restantes no buffer apos leituras.
-// -----------------------------------------------------
-
-void limpar_buffer() {
-    int c;
-    while ((c = getchar()) != '\n' && c != EOF) {}
+// Cria nodo
+Nodo* criar_nodo(int valor) {
+    Nodo *n = (Nodo*) malloc(sizeof(Nodo));
+    if (!n) {
+        printf("Erro de memoria.\n");
+        exit(1);
+    }
+    n->valor = valor;
+    n->prox = NULL;
+    return n;
 }
 
-// -----------------------------------------------------
-// Funcao: ler_char_seguro
-// -----------------------------------------------------
+// Insere no final
+void inserir_fim(Nodo **lista, int valor) {
+    Nodo *novo = criar_nodo(valor);
 
-char ler_char_seguro() {
-    char c = getchar();
-
-    // Ignora ENTER
-    while (c == '\n' || c == '\r') {
-        c = getchar();
+    if (*lista == NULL) {
+        *lista = novo;
+        return;
     }
 
-    // Limpa qualquer sobra de bytes
-    limpar_buffer();
-    return c;
+    Nodo *temp = *lista;
+    while (temp->prox != NULL) temp = temp->prox;
+    temp->prox = novo;
 }
 
+// Copia lista
+Nodo* copiar_lista(Nodo *orig) {
+    Nodo *nova = NULL;
 
-// -----------------------------------------------------
-// Funcao: imprimir_vetor
-// -----------------------------------------------------
-
-
-void imprimir_vetor(int *v, int n) {
-    printf("[ ");
-    for (int i = 0; i < n; i++) {
-        printf("%d ", v[i]);
+    while (orig != NULL) {
+        inserir_fim(&nova, orig->valor);
+        orig = orig->prox;
     }
-    printf("]\n");
+    return nova;
 }
 
-// -----------------------------------------------------
-// Funcao: bubble_sort
-// -----------------------------------------------------
-
-void bubble_sort(int *v, int n) {
-    int temp;
-    for (int i = 0; i < n - 1; i++) {
-        for (int j = 0; j < n - 1 - i; j++) {
-            if (v[j] > v[j+1]) {
-                // troca os elementos
-                temp = v[j];
-                v[j] = v[j+1];
-                v[j+1] = temp;
-            }
-        }
+// Imprime lista em 1 linha
+void imprimir_linha(Nodo *lista) {
+    while (lista != NULL) {
+        printf("%d ", lista->valor);
+        lista = lista->prox;
     }
 }
 
-
-// -----------------------------------------------------
-// Funcao: insertion_sort
-// -----------------------------------------------------
-
-void insertion_sort(int *v, int n) {
-    int chave, j;
-
-    for (int i = 1; i < n; i++) {
-        chave = v[i];
-        j = i - 1;
-
-        // desloca os maiores para direita
-        while (j >= 0 && v[j] > chave) {
-            v[j+1] = v[j];
-            j--;
-        }
-
-        // insere a chave na posicao correta
-        v[j+1] = chave;
+// Libera memória
+void liberar_lista(Nodo *lista) {
+    Nodo *tmp;
+    while (lista != NULL) {
+        tmp = lista;
+        lista = lista->prox;
+        free(tmp);
     }
 }
 
-// -----------------------------------------------------
-// Funcao: recomecar
-// Retorna 1 para continuar, 0 para sair.
-// -----------------------------------------------------
+// Bubble Sort
+void bubble_sort(Nodo *lista) {
+    if (!lista) return;
 
-int recomecar() {
-    printf("\nDeseja realizar outro teste? (s/n): ");
-    char c = ler_char_seguro();
-    return (c == 's' || c == 'S');
-}
-
-
-// -----------------------------------------------------
-// Funcao principal (main)
-// Controla o menu, alocacao dinamica, leitura do vetor.
-// -----------------------------------------------------
-
-
-int main() {
-    setlocale(LC_ALL, "");  // apenas para exibicao padrao
-
-    int *vetor = NULL;
-    int n, opcao;
+    int trocou, temp;
+    Nodo *atual;
+    Nodo *ultimo = NULL;
 
     do {
-        // Menu principal
-        printf("\n==============================\n");
-        printf("        TESTE DE ORDENACAO    \n");
-        printf("==============================\n");
+        trocou = 0;
+        atual = lista;
+
+        while (atual->prox != ultimo) {
+            if (atual->valor > atual->prox->valor) {
+                temp = atual->valor;
+                atual->valor = atual->prox->valor;
+                atual->prox->valor = temp;
+                trocou = 1;
+            }
+            atual = atual->prox;
+        }
+
+        ultimo = atual;
+
+    } while (trocou);
+}
+
+// Insertion Sort
+Nodo* insertion_sort(Nodo *lista) {
+    Nodo *ordenada = NULL;
+
+    while (lista != NULL) {
+        Nodo *corr = lista;
+        lista = lista->prox;
+
+        if (ordenada == NULL || corr->valor < ordenada->valor) {
+            corr->prox = ordenada;
+            ordenada = corr;
+        } else {
+            Nodo *aux = ordenada;
+            while (aux->prox != NULL && aux->prox->valor < corr->valor)
+                aux = aux->prox;
+
+            corr->prox = aux->prox;
+            aux->prox = corr;
+        }
+    }
+
+    return ordenada;
+}
+
+// Gera lista aleatória
+Nodo* gerar_lista(int n) {
+    Nodo *lista = NULL;
+
+    for (int i = 0; i < n; i++) {
+        inserir_fim(&lista, rand() % 10000 + 1);
+    }
+
+    return lista;
+}
+
+// Programa principal
+int main() {
+    srand(time(NULL));
+
+    int n, opcao;
+
+    printf("Digite o tamanho da lista: ");
+    scanf("%d", &n);
+
+    if (n <= 0) {
+        printf("Valor invalido.\n");
+        return 0;
+    }
+
+    // GERA LISTA ORIGINAL UMA VEZ
+    Nodo *lista_original = gerar_lista(n);
+
+    printf("\nLISTA ORIGINAL:\n");
+    imprimir_linha(lista_original);
+    printf("\n");
+
+    do {
+        printf("\nTestar algoritmos:\n");
         printf("1 - Bubble Sort\n");
         printf("2 - Insertion Sort\n");
         printf("0 - Sair\n");
-        printf("Escolha uma opcao: ");
-        
+        printf("Opcao: ");
         scanf("%d", &opcao);
-        limpar_buffer();
 
-        // Finaliza programa
-        if (opcao == 0) {
-            printf("Encerrando...\n");
-            break;
-        }
+        if (opcao == 0) break;
 
-        // Verifica opcao valida
-        if (opcao != 1 && opcao != 2) {
-            printf("Opcao invalida!\n");
-            continue;
-        }
-
-        // Quantidade de elementos
-        printf("\nQuantos elementos deseja ordenar? ");
-        scanf("%d", &n);
-        limpar_buffer();
-
-        if (n <= 0) {
-            printf("Tamanho invalido.\n");
-            continue;
-        }
-
-
-        // -------------------------------------------------
-        // ALOCACAO DINAMICA DO VETOR
-        // -------------------------------------------------
-
-
-        vetor = (int*) malloc(n * sizeof(int));
-        if (vetor == NULL) {
-            printf("Erro ao alocar memoria!\n");
-            exit(1);
-        }
-
-        // Leitura dos valores do vetor
-        printf("\nDigite os %d valores:\n", n);
-        for (int i = 0; i < n; i++) {
-            printf("Elemento %d: ", i);
-            scanf("%d", &vetor[i]);
-        }
-
-        printf("\nVetor inicial: ");
-        imprimir_vetor(vetor, n);
-
-
-        // -------------------------------------------------
-        // Escolha do algoritmo
-        // -------------------------------------------------
-
+        // Copiar lista original para ordenar
+        Nodo *lista_teste = copiar_lista(lista_original);
 
         if (opcao == 1) {
-            bubble_sort(vetor, n);
-            printf("\nBubble Sort executado.\n");
-            printf("O algoritmo ordena trocando elementos vizinhos fora de ordem.\n");
-        } 
+            bubble_sort(lista_teste);
+            printf("\nResultado (Bubble): ");
+        }
+        else if (opcao == 2) {
+            lista_teste = insertion_sort(lista_teste);
+            printf("\nResultado (Insertion): ");
+        }
         else {
-            insertion_sort(vetor, n);
-            printf("\nInsertion Sort executado.\n");
-            printf("O algoritmo insere cada elemento na posicao correta da parte ordenada.\n");
+            printf("\nOpcao invalida.\n");
+            liberar_lista(lista_teste);
+            continue;
         }
 
-        printf("\nVetor final ordenado: ");
-        imprimir_vetor(vetor, n);
+        imprimir_linha(lista_teste);
+        printf("\n");
 
-        // Libera memoria apos uso
-        free(vetor);
-        vetor = NULL;
+        liberar_lista(lista_teste);
 
-    } while (recomecar());
+    } while (opcao != 0);
 
-    printf("\nPrograma finalizado.\n");
+    liberar_lista(lista_original);
+
     return 0;
 }
